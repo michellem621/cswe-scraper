@@ -34,10 +34,16 @@ def get_page_html(page_num: int):
 
     return html
 
-def find_last_page(html: str) -> int:
+def find_last_page(soup: BeautifulSoup) -> int:
     last_link = soup.select_one("li.pager__item--last a")
-print(last_link)
+    if last_link is None:
+        return 0
 
+    href = last_link.get("href", "")
+    last_page = href.split("page=")[-1]
+    return int(last_page)
+
+html = get_page_html(0)
 soup = BeautifulSoup(html, "html.parser")
 
 cards = soup.select("div.card-program-search-listing")
