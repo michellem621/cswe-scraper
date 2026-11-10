@@ -18,7 +18,7 @@ def decode_email(encoded: str) -> str:
         email += chr(char_code ^ key)
     return email
 
-def get_page_html(page_num: int) -> None:
+def get_page_html(page_num: int) -> str:
     os.makedirs("pages", exist_ok=True)
     path = f"pages/page_{page_num}.html"
     if os.path.exists(path):
@@ -28,7 +28,7 @@ def get_page_html(page_num: int) -> None:
     else:
         print(f"Downloading page_{page_num}.html")
         response = requests.get(url, params={"page": page_num}, headers=headers, timeout=30)
-        print(response.status_code)
+        response.raise_for_status()
         html = response.text
         with open(path, "w", encoding="utf-8") as f:
             f.write(html)
@@ -49,7 +49,11 @@ def parse_program(card: BeautifulSoup) -> dict:
 
     university = card.select_one("h3.h4").get_text(strip=True)
 
-    state = card.select_one("p.utility-sm").get_text(strip=True)
+    state_tag = card.select_one("p.utility-sm")
+    if state_tag is not None:
+        state = state_tag.get_text(strip=True)
+    else:
+        state = None
 
     level_accred = card.select("p.btn-tag")
 
@@ -105,7 +109,7 @@ def main() -> None:
     last_page = find_last_page(soup)
     print(f"Last page: {last_page}")
 
-    for page_num in range(0, 3):
+    for page_num in range(0, last_page + 1):
         html = get_page_html(page_num)
         soup = BeautifulSoup(html, "html.parser")
         cards = soup.select("div.card-program-search-listing")
