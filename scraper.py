@@ -94,23 +94,25 @@ def parse_program(card: BeautifulSoup) -> dict:
     return program
 
 
-def main():
-    html = get_page_html(0)
-    soup = BeautifulSoup(html, "html.parser")
 
+def main():
+
+    programs = []
+    first_page = get_page_html(0)
+    soup = BeautifulSoup(first_page, "html.parser")
     last_page = find_last_page(soup)
     print(f"Last page: {last_page}")
 
-    cards = soup.select("div.card-program-search-listing")
-    print(len(cards))
+    for page_num in range(0, 3):
+        html = get_page_html(page_num)
+        soup = BeautifulSoup(html, "html.parser")
+        cards = soup.select("div.card-program-search-listing")
+        
+        for card in cards:
+            program = parse_program(card)
+            programs.append(program)
 
-    programs = []
-
-    for card in cards:
-        program = parse_program(card)
-        programs.append(program)
-
-    print(programs)
+    print(f"Total programs found: {len(programs)}")
 
 
 if __name__ == "__main__":
