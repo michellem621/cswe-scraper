@@ -25,7 +25,7 @@ def get_page_html(page_num: int):
             html =f.read()
     else:
         print(f"Downloading page_{page_num}.html")
-        response = requests.get(url, params={"page": page_num}, headers=headers)
+        response = requests.get(url, params={"page": page_num}, headers=headers, timeout=30)
         print(response.status_code)
         html = response.text
         with open(path, "w", encoding="utf-8") as f:
@@ -42,13 +42,6 @@ def find_last_page(soup: BeautifulSoup) -> int:
     href = last_link.get("href", "")
     last_page = href.split("page=")[-1]
     return int(last_page)
-
-html = get_page_html(0)
-soup = BeautifulSoup(html, "html.parser")
-
-cards = soup.select("div.card-program-search-listing")
-print(len(cards))
-
 
 def parse_program(card: BeautifulSoup) -> dict:
 
@@ -101,10 +94,24 @@ def parse_program(card: BeautifulSoup) -> dict:
     return program
 
 
-programs = []
+def main():
+    html = get_page_html(0)
+    soup = BeautifulSoup(html, "html.parser")
 
-for card in cards:
-    program = parse_program(card)
-    programs.append(program)
+    last_page = find_last_page(soup)
+    print(f"Last page: {last_page}")
 
-print(programs)
+    cards = soup.select("div.card-program-search-listing")
+    print(len(cards))
+
+    programs = []
+
+    for card in cards:
+        program = parse_program(card)
+        programs.append(program)
+
+    print(programs)
+
+
+if __name__ == "__main__":
+    main()
