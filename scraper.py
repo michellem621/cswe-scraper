@@ -1,0 +1,104 @@
+import requests
+import os
+import time
+from bs4 import BeautifulSoup
+
+
+url = "https://www.cswe.org/accreditation/program-directory"
+headers = {"User-Agent": "Northeastern Student Research Intern - muddasu.m@northeastern.edu"}
+
+def decode_email(encoded: str) -> str:
+    key = int(encoded[:2], 16)
+    email = ""
+    for i in range(2, len(encoded), 2):
+        hex_pair = encoded[i:i+2]
+        char_code = int(hex_pair, 16)
+        email += chr(char_code ^ key)
+    return email
+
+def get_page_html(page_num: int):
+    os.makedirs("pages", exist_ok=True)
+    path = f"pages/page_{page_num}.html"
+    if os.path.exists(path):
+        print(f"Using cached page_{page_num}.html")
+        with open(path, "r", encoding="utf-8") as f:
+            html =f.read()
+    else:
+        print(f"Downloading page_{page_num}.html")
+        response = requests.get(url, params={"page": page_num}, headers=headers)
+        print(response.status_code)
+        html = response.text
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(html)
+        time.sleep(2)  # Be polite and avoid overwhelming the server
+
+    return html
+
+def find_last_page(html: str) -> int:
+    last_link = soup.select_one("li.pager__item--last a")
+print(last_link)
+
+soup = BeautifulSoup(html, "html.parser")
+
+cards = soup.select("div.card-program-search-listing")
+print(len(cards))
+
+
+def parse_program(card: BeautifulSoup) -> dict:
+
+    university = card.select_one("h3.h4").get_text(strip=True)
+
+    state = card.select_one("p.utility-sm").get_text(strip=True)
+
+    level_accred = card.select("p.btn-tag")
+
+    level = level_accred[0].get_text(strip=True)
+    accreditation = level_accred[1].get_text(strip=True)
+
+
+
+    # Find the program's email address
+    links = card.select("a")
+    program_email = None
+    for link in links:
+        if "email-protection" in link.get("href", ""):
+            new_link = link["href"].split("#", 1)[1]
+            program_email = decode_email(new_link)
+            break
+        
+            
+    # Find the program's website
+    website = None
+    for link in links:
+        if "Website for" in link.get("aria-label", ""):
+            website = link["href"]
+            break
+
+    # Find the Field Director's name
+    field_director = None
+
+    for link in card.select("h4.utility-xs"):
+        if "Field Director" in link.get_text(strip=True):
+            field_director = link.find_next_sibling("p").get_text(strip=True)
+            break
+
+
+    program = {
+        "University": university,
+        "State": state,
+        "Program Level": level,
+        "Accreditation Status": accreditation,
+        "Program Email": program_email,
+        "Website": website,
+        "Field Director": field_director
+        }
+    return program
+
+
+programs = []
+
+for card in cards:
+    program = parse_program(card)
+    programs.append(program)
+
+print(programs)
