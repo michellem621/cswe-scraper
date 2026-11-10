@@ -1,6 +1,8 @@
 import requests
 import os
 import time
+import csv
+
 from bs4 import BeautifulSoup
 
 
@@ -114,6 +116,12 @@ def main():
 
     print(f"Total programs found: {len(programs)}")
 
+    with open("programs.csv", "w", encoding="utf-8", newline="") as f:
+
+        writer = csv.DictWriter(f, fieldnames=["University", "State", "Program Level", "Accreditation Status", "Program Email", "Website", "Field Director"])
+        writer.writeheader()
+        writer.writerows(programs)
+    print("saved to programs.csv")
 
 if __name__ == "__main__":
     main()
