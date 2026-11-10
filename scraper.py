@@ -18,7 +18,7 @@ def decode_email(encoded: str) -> str:
         email += chr(char_code ^ key)
     return email
 
-def get_page_html(page_num: int):
+def get_page_html(page_num: int) -> None:
     os.makedirs("pages", exist_ok=True)
     path = f"pages/page_{page_num}.html"
     if os.path.exists(path):
@@ -97,7 +97,7 @@ def parse_program(card: BeautifulSoup) -> dict:
 
 
 
-def main():
+def main() -> None:
 
     programs = []
     first_page = get_page_html(0)
@@ -116,11 +116,32 @@ def main():
 
     print(f"Total programs found: {len(programs)}")
 
+
+    filtered_programs = []
+
+    # Skip programs with no field director, since they aren't useful for recruitment
+    for program in programs:
+        if program["Program Level"] == "Baccalaureate" or program["Program Level"] == "Master's":
+            filtered_programs.append(program)
+
+    seen = set()
+    unique_programs = []
+    for program in filtered_programs:
+        key = (program["Field Director"], program["University"])
+        if key not in seen and program["Field Director"] is not None:
+            unique_programs.append(program)
+            seen.add(key)
+            program["Field Director Email"] = ""
+
+    print(f"After filtering and removing duplicates, total unique programs found: {len(unique_programs)}")
+
+
+    
     with open("programs.csv", "w", encoding="utf-8", newline="") as f:
 
-        writer = csv.DictWriter(f, fieldnames=["University", "State", "Program Level", "Accreditation Status", "Program Email", "Website", "Field Director"])
+        writer = csv.DictWriter(f, fieldnames=["University", "State", "Program Level", "Accreditation Status", "Program Email", "Website", "Field Director", "Field Director Email"])
         writer.writeheader()
-        writer.writerows(programs)
+        writer.writerows(unique_programs)
     print("saved to programs.csv")
 
 if __name__ == "__main__":
