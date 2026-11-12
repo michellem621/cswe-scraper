@@ -3,7 +3,7 @@ import os
 import time
 import csv
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 
 url = "https://www.cswe.org/accreditation/program-directory"
@@ -41,13 +41,18 @@ def find_last_page(soup: BeautifulSoup) -> int:
     if last_link is None:
         return 0
 
-    href = last_link.get("href", "")
-    last_page = href.split("page=")[-1]
+    href = str(last_link.get("href", ""))
+    last_page = href.rsplit("page=", maxsplit=1)[-1]
     return int(last_page)
 
-def parse_program(card: BeautifulSoup) -> dict:
+def parse_program(card: Tag) -> dict[str, str | None]:
 
-    university = card.select_one("h3.h4").get_text(strip=True)
+    university_tag = card.select_one("h3.h4")
+
+    if university_tag is not None:
+        university = university_tag.get_text(strip=True)
+    else:
+        university = None
 
     state_tag = card.select_one("p.utility-sm")
     if state_tag is not None:
@@ -66,8 +71,8 @@ def parse_program(card: BeautifulSoup) -> dict:
     links = card.select("a")
     program_email = None
     for link in links:
-        if "email-protection" in link.get("href", ""):
-            new_link = link["href"].split("#", 1)[1]
+        if "email-protection" in str(link.get("href", "")):
+            new_link = str(link["href"]).split("#", 1)[1]
             program_email = decode_email(new_link)
             break
         
@@ -75,16 +80,18 @@ def parse_program(card: BeautifulSoup) -> dict:
     # Find the program's website
     website = None
     for link in links:
-        if "Website for" in link.get("aria-label", ""):
-            website = link["href"]
+        if "Website for" in str(link.get("aria-label", "")):
+            website = str(link["href"])
             break
 
     # Find the Field Director's name
     field_director = None
 
     for link in card.select("h4.utility-xs"):
-        if "Field Director" in link.get_text(strip=True):
-            field_director = link.find_next_sibling("p").get_text(strip=True)
+        if "Field Director" in str(link.get_text(strip=True)):
+            director_tag = link.find_next_sibling("p")
+            if director_tag is not None:
+                field_director = str(director_tag.get_text(strip=True))
             break
 
 
@@ -112,8 +119,7 @@ def main() -> None:
     for page_num in range(0, last_page + 1):
         html = get_page_html(page_num)
         soup = BeautifulSoup(html, "html.parser")
-        cards = soup.select("div.card-program-search-listing")
-        
+        cards = soup.select("div.card-program-search-listing")        
         for card in cards:
             program = parse_program(card)
             programs.append(program)
